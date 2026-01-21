@@ -1,0 +1,97 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Healthcare Portal - Emergency Contacts</title>
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <a class="navbar-brand" href="index.html">Healthcare Portal</a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav mr-auto">
+        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="search-doctors.html">Search Doctors</a></li>
+        <li class="nav-item"><a class="nav-link" href="book-appointment.html">Book Appointment</a></li>
+        <li class="nav-item"><a class="nav-link" href="doctor-profiles.html">Doctor Profiles</a></li>
+        <li class="nav-item"><a class="nav-link" href="telemedicine.html">Telemedicine</a></li>
+        <li class="nav-item"><a class="nav-link" href="appointment-calendar.html">Appointment Calendar</a></li>
+        <li class="nav-item"><a class="nav-link" href="patient-records.html">Patient Records</a></li>
+        <li class="nav-item"><a class="nav-link" href="hospital-services.html">Hospital Services</a></li>
+        <li class="nav-item"><a class="nav-link" href="emergency-contacts.html">Emergency Contacts</a></li>
+        <li class="nav-item"><a class="nav-link" href="complaints.html">Complaints/Reviews</a></li>
+        <li class="nav-item"><a class="nav-link" href="lab-test-booking.html">Lab Test Booking</a></li>
+        <li class="nav-item"><a class="nav-link" href="health-blog.html">Health Blog</a></li>
+        <li class="nav-item"><a class="nav-link" href="insurance-payment.html">Insurance & Payment</a></li>
+        <li class="nav-item"><a class="nav-link" href="contact-us.html">Contact Us</a></li>
+        <li class="nav-item"><a class="nav-link" href="careers.html">Careers</a></li>
+        <li class="nav-item"><a class="nav-link" href="faqs.html">FAQs</a></li>
+        <li class="nav-item"><a class="nav-link" href="chat.html">Chat</a></li>
+        <li class="nav-item"><a class="nav-link" href="admin.html">Admin</a></li>
+      </ul>
+      <a id="loginLink" class="btn btn-outline-primary mr-2" href="login.html">Login</a>
+      <a id="registerLink" class="btn btn-outline-primary mr-2" href="register.html">Register</a>
+      <a id="logoutLink" class="btn btn-outline-danger" href="#" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container mt-5">
+    <h2>Emergency Contacts</h2>
+    <ul class="list-group">
+      <li class="list-group-item">Emergency Line: 911</li>
+      <li class="list-group-item">Hospital Reception: +1-800-555-1234</li>
+      <li class="list-group-item">Ambulance Service: +1-800-555-5678</li>
+    </ul>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+  <script src="scripts.js"></script>
+</body>
+</html>

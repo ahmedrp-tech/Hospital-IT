@@ -1,0 +1,201 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Healthcare Portal - Complaints/Reviews</title>
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <a class="navbar-brand" href="index.html"><i class="fas fa-hospital"></i> Healthcare Portal</a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" href="index.html"><i class="fas fa-home"></i> Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="search-doctors.html"><i class="fas fa-search"></i> Search Doctors</a></li>
+        <li class="nav-item"><a class="nav-link" href="book-appointment.html"><i class="fas fa-calendar-check"></i> Book Appointment</a></li>
+        <li class="nav-item"><a class="nav-link" href="doctor-profiles.html"><i class="fas fa-user-md"></i> Doctor Profiles</a></li>
+        <li class="nav-item"><a class="nav-link" href="telemedicine.html"><i class="fas fa-video"></i> Telemedicine</a></li>
+        <li class="nav-item"><a class="nav-link" href="appointment-calendar.html"><i class="fas fa-calendar-alt"></i> Appointment Calendar</a></li>
+        <li class="nav-item"><a class="nav-link" href="patient-records.html"><i class="fas fa-file-medical"></i> Patient Records</a></li>
+        <li class="nav-item"><a class="nav-link" href="hospital-services.html"><i class="fas fa-hospital-alt"></i> Hospital Services</a></li>
+        <li class="nav-item"><a class="nav-link" href="emergency-contacts.html"><i class="fas fa-phone-alt"></i> Emergency Contacts</a></li>
+        <li class="nav-item"><a class="nav-link" href="complaints.html"><i class="fas fa-comment-dots"></i> Complaints/Reviews</a></li>
+        <li class="nav-item"><a class="nav-link" href="lab-test-booking.html"><i class="fas fa-vial"></i> Lab Test Booking</a></li>
+        <li class="nav-item"><a class="nav-link" href="health-blog.html"><i class="fas fa-blog"></i> Health Blog</a></li>
+        <li class="nav-item"><a class="nav-link" href="insurance-payment.html"><i class="fas fa-money-check-alt"></i> Insurance & Payment</a></li>
+        <li class="nav-item"><a class="nav-link" href="contact-us.html"><i class="fas fa-envelope"></i> Contact Us</a></li>
+        <li class="nav-item"><a class="nav-link" href="careers.html"><i class="fas fa-briefcase"></i> Careers</a></li>
+        <li class="nav-item"><a class="nav-link" href="faqs.html"><i class="fas fa-question-circle"></i> FAQs</a></li>
+        <li class="nav-item"><a class="nav-link" href="chat.html"><i class="fas fa-comments"></i> Chat</a></li>
+        <li class="nav-item"><a class="nav-link" href="admin.html"><i class="fas fa-user-shield"></i> Admin</a></li>
+        <li class="nav-item auth-buttons">
+          <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle Theme">
+            <i id="themeIcon" class="fas fa-moon"></i>
+          </button>
+          <span id="adminIndicator" class="badge badge-warning mr-2" style="display: none;">Admin</span>
+          <a id="loginLink" class="btn btn-outline-primary" href="login.html"><i class="fas fa-sign-in-alt"></i> Login</a>
+          <a id="registerLink" class="btn btn-outline-primary" href="register.html"><i class="fas fa-user-plus"></i> Register</a>
+          <a id="logoutLink" class="btn btn-outline-danger" href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2>Leave a Complaint or Review</h2>
+    <div class="row">
+      <div class="col-md-6">
+        <div class="card p-4">
+          <div class="form-group">
+            <label for="typeSelect">Type</label>
+            <select id="typeSelect" class="form-control">
+              <option value="Complaint">Complaint</option>
+              <option value="Review">Review</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="rating">Rating (1-5)</label>
+            <input type="number" id="rating" class="form-control" min="1" max="5" placeholder="Enter rating (1-5)">
+          </div>
+          <div class="form-group">
+            <label for="comment">Comment</label>
+            <textarea id="comment" class="form-control" rows="5" placeholder="Enter your complaint or review"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitFeedback()">Submit</button>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <h4>Your Previous Feedback</h4>
+        <div id="feedbackList">
+          <!-- Feedback will be dynamically added here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+  <script src="scripts.js"></script>
+  <script>
+    function submitFeedback() {
+      const loggedInUser = localStorage.getItem('loggedInUser');
+      if (!loggedInUser) {
+        alert('Please log in to submit feedback!');
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const type = document.getElementById('typeSelect').value;
+      const rating = document.getElementById('rating').value;
+      const comment = document.getElementById('comment').value.trim();
+
+      if (!rating || !comment) {
+        alert('Please fill in all fields!');
+        return;
+      }
+
+      if (rating < 1 || rating > 5) {
+        alert('Rating must be between 1 and 5!');
+        return;
+      }
+
+      const feedback = {
+        id: Date.now(),
+        userEmail: loggedInUser,
+        type,
+        rating: parseInt(rating),
+        comment
+      };
+
+      let feedbacks = JSON.parse(localStorage.getItem('feedbacks')) || [];
+      feedbacks.push(feedback);
+      localStorage.setItem('feedbacks', JSON.stringify(feedbacks));
+      alert('Feedback submitted successfully!');
+      displayFeedback();
+
+      // Clear form
+      document.getElementById('rating').value = '';
+      document.getElementById('comment').value = '';
+    }
+
+    function displayFeedback() {
+      const loggedInUser = localStorage.getItem('loggedInUser');
+      if (!loggedInUser) return;
+
+      const feedbackList = document.getElementById('feedbackList');
+      let feedbacks = JSON.parse(localStorage.getItem('feedbacks')) || [];
+      feedbacks = feedbacks.filter(f => f.userEmail === loggedInUser);
+
+      if (feedbacks.length === 0) {
+        feedbackList.innerHTML = '<p class="text-muted">No feedback submitted yet.</p>';
+        return;
+      }
+
+      feedbackList.innerHTML = '';
+      feedbacks.forEach(f => {
+        const feedbackCard = `
+          <div class="card mb-3 p-3">
+            <div class="card-body">
+              <h5 class="card-title">${f.type}</h5>
+              <p class="card-text"><strong>Rating:</strong> ${f.rating}/5</p>
+              <p class="card-text">${f.comment}</p>
+            </div>
+          </div>
+        `;
+        feedbackList.innerHTML += feedbackCard;
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      displayFeedback();
+    });
+  </script>
+</body>
+</html>

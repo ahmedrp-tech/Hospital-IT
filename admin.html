@@ -1,0 +1,336 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Healthcare Portal - Admin Panel</title>
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <a class="navbar-brand" href="index.html"><i class="fas fa-hospital"></i> Healthcare Portal</a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" href="index.html"><i class="fas fa-home"></i> Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="search-doctors.html"><i class="fas fa-search"></i> Search Doctors</a></li>
+        <li class="nav-item"><a class="nav-link" href="book-appointment.html"><i class="fas fa-calendar-check"></i> Book Appointment</a></li>
+        <li class="nav-item"><a class="nav-link" href="doctor-profiles.html"><i class="fas fa-user-md"></i> Doctor Profiles</a></li>
+        <li class="nav-item"><a class="nav-link" href="telemedicine.html"><i class="fas fa-video"></i> Telemedicine</a></li>
+        <li class="nav-item"><a class="nav-link" href="appointment-calendar.html"><i class="fas fa-calendar-alt"></i> Appointment Calendar</a></li>
+        <li class="nav-item"><a class="nav-link" href="patient-records.html"><i class="fas fa-file-medical"></i> Patient Records</a></li>
+        <li class="nav-item"><a class="nav-link" href="prescription-management.html"><i class="fas fa-prescription"></i> Prescription Management</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="servicesDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <i class="fas fa-hospital-alt"></i> Services
+          </a>
+          <div class="dropdown-menu" aria-labelledby="servicesDropdown">
+            <a class="dropdown-item" href="hospital-services.html"><i class="fas fa-hospital-alt"></i> Hospital Services</a>
+            <a class="dropdown-item" href="lab-test-booking.html"><i class="fas fa-vial"></i> Lab Test Booking</a>
+          </div>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="emergency-contacts.html"><i class="fas fa-phone-alt"></i> Emergency Contacts</a></li>
+        <li class="nav-item"><a class="nav-link" href="complaints.html"><i class="fas fa-comment-dots"></i> Complaints/Reviews</a></li>
+        <li class="nav-item"><a class="nav-link" href="health-blog.html"><i class="fas fa-blog"></i> Health Blog</a></li>
+        <li class="nav-item"><a class="nav-link" href="insurance-payment.html"><i class="fas fa-money-check-alt"></i> Insurance & Payment</a></li>
+        <li class="nav-item"><a class="nav-link" href="contact-us.html"><i class="fas fa-envelope"></i> Contact Us</a></li>
+        <li class="nav-item"><a class="nav-link" href="careers.html"><i class="fas fa-briefcase"></i> Careers</a></li>
+        <li class="nav-item"><a class="nav-link" href="faqs.html"><i class="fas fa-question-circle"></i> FAQs</a></li>
+        <li class="nav-item"><a class="nav-link" href="chat.html"><i class="fas fa-comments"></i> Chat</a></li>
+        <li class="nav-item"><a class="nav-link" href="admin.html"><i class="fas fa-user-shield"></i> Admin</a></li>
+        <li class="nav-item auth-buttons">
+          <span class="navbar-text mr-2" id="welcomeMessage" style="display: none; color: #FFFFFF;">
+            Welcome, <span id="welcomeUserName"></span>!
+          </span>
+          <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle Theme">
+            <i id="themeIcon" class="fas fa-moon"></i>
+          </button>
+          <span id="adminIndicator" class="mr-2" style="display: none; color: #FFD700;">
+            <i class="fas fa-user-shield"></i>
+          </span>
+          <a id="loginLink" class="btn btn-outline-primary" href="login.html"><i class="fas fa-sign-in-alt"></i> Login</a>
+          <a id="registerLink" class="btn btn-outline-primary" href="register.html"><i class="fas fa-user-plus"></i> Register</a>
+          <a id="logoutLink" class="btn btn-outline-danger" href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2>Admin Panel</h2>
+    <div id="adminAccessMessage" style="display: none;">
+      <div class="alert alert-danger" role="alert">
+        You must be an admin to access this page. Please log in with an admin account.
+      </div>
+    </div>
+    <div id="adminContent" style="display: none;">
+      <div class="row">
+        <div class="col-md-6">
+          <div class="card p-4 mb-4">
+            <h4>Manage Doctors</h4>
+            <div class="form-group">
+              <label for="doctorName">Doctor Name</label>
+              <input type="text" id="doctorName" class="form-control" placeholder="Enter doctor name">
+            </div>
+            <div class="form-group">
+              <label for="doctorSpecialization">Specialization</label>
+              <input type="text" id="doctorSpecialization" class="form-control" placeholder="Enter specialization">
+            </div>
+            <button class="btn btn-primary" onclick="addDoctor()">Add Doctor</button>
+            <div id="doctorList" class="mt-3">
+              <!-- Doctors will be dynamically added here -->
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card p-4 mb-4">
+            <h4>Manage Users</h4>
+            <div id="userList">
+              <!-- Users will be dynamically added here -->
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-md-6">
+          <div class="card p-4 mb-4">
+            <h4>View Contact Messages</h4>
+            <div id="contactMessages">
+              <!-- Contact messages will be dynamically added here -->
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card p-4 mb-4">
+            <h4>View Complaints</h4>
+            <div id="complaintList">
+              <!-- Complaints will be dynamically added here -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+  <script src="scripts.js"></script>
+  <script>
+    function addDoctor() {
+      const name = document.getElementById('doctorName').value.trim();
+      const specialization = document.getElementById('doctorSpecialization').value.trim();
+
+      if (!name || !specialization) {
+        alert('Please fill in all fields!');
+        return;
+      }
+
+      const doctor = {
+        id: Date.now(),
+        name,
+        specialization
+      };
+
+      let doctors = JSON.parse(localStorage.getItem('doctors')) || [];
+      doctors.push(doctor);
+      localStorage.setItem('doctors', JSON.stringify(doctors));
+      alert('Doctor added successfully!');
+      displayDoctors();
+
+      // Clear form
+      document.getElementById('doctorName').value = '';
+      document.getElementById('doctorSpecialization').value = '';
+    }
+
+    function displayDoctors() {
+      const doctorList = document.getElementById('doctorList');
+      let doctors = JSON.parse(localStorage.getItem('doctors')) || [];
+
+      if (doctors.length === 0) {
+        doctorList.innerHTML = '<p class="text-muted">No doctors added yet.</p>';
+        return;
+      }
+
+      doctorList.innerHTML = '';
+      doctors.forEach(d => {
+        const doctorCard = `
+          <div class="card mb-2 p-2">
+            <div class="card-body">
+              <h6 class="card-title">${d.name}</h6>
+              <p class="card-text"><strong>Specialization:</strong> ${d.specialization}</p>
+              <button class="btn btn-danger btn-sm" onclick="deleteDoctor(${d.id})">Delete</button>
+            </div>
+          </div>
+        `;
+        doctorList.innerHTML += doctorCard;
+      });
+    }
+
+    function deleteDoctor(id) {
+      let doctors = JSON.parse(localStorage.getItem('doctors')) || [];
+      doctors = doctors.filter(d => d.id !== id);
+      localStorage.setItem('doctors', JSON.stringify(doctors));
+      displayDoctors();
+    }
+
+    function displayUsers() {
+      const userList = document.getElementById('userList');
+      let users = JSON.parse(localStorage.getItem('users')) || [];
+
+      if (users.length === 0) {
+        userList.innerHTML = '<p class="text-muted">No users registered.</p>';
+        return;
+      }
+
+      userList.innerHTML = '';
+      users.forEach(u => {
+        const userCard = `
+          <div class="card mb-2 p-2">
+            <div class="card-body">
+              <h6 class="card-title">${u.name}</h6>
+              <p class="card-text"><strong>Email:</strong> ${u.email}</p>
+              <p class="card-text"><strong>Role:</strong> ${u.role}</p>
+              <button class="btn btn-danger btn-sm" onclick="deleteUser('${u.email}')">Delete</button>
+            </div>
+          </div>
+        `;
+        userList.innerHTML += userCard;
+      });
+    }
+
+    function deleteUser(email) {
+      let users = JSON.parse(localStorage.getItem('users')) || [];
+      users = users.filter(u => u.email !== email);
+      localStorage.setItem('users', JSON.stringify(users));
+      displayUsers();
+    }
+
+    function displayContactMessages() {
+      const contactMessages = document.getElementById('contactMessages');
+      let messages = JSON.parse(localStorage.getItem('contactMessages')) || [];
+
+      if (messages.length === 0) {
+        contactMessages.innerHTML = '<p class="text-muted">No messages received.</p>';
+        return;
+      }
+
+      contactMessages.innerHTML = '';
+      messages.forEach(m => {
+        const messageCard = `
+          <div class="card mb-2 p-2">
+            <div class="card-body">
+              <h6 class="card-title">${m.name}</h6>
+              <p class="card-text"><strong>Email:</strong> ${m.email}</p>
+              <p class="card-text">${m.message}</p>
+              <button class="btn btn-danger btn-sm" onclick="deleteMessage(${m.id})">Delete</button>
+            </div>
+          </div>
+        `;
+        contactMessages.innerHTML += messageCard;
+      });
+    }
+
+    function deleteMessage(id) {
+      let messages = JSON.parse(localStorage.getItem('contactMessages')) || [];
+      messages = messages.filter(m => m.id !== id);
+      localStorage.setItem('contactMessages', JSON.stringify(messages));
+      displayContactMessages();
+    }
+
+    function displayComplaints() {
+      const complaintList = document.getElementById('complaintList');
+      let complaints = JSON.parse(localStorage.getItem('complaints')) || [];
+
+      if (complaints.length === 0) {
+        complaintList.innerHTML = '<p class="text-muted">No complaints received.</p>';
+        return;
+      }
+
+      complaintList.innerHTML = '';
+      complaints.forEach(c => {
+        const complaintCard = `
+          <div class="card mb-2 p-2">
+            <div class="card-body">
+              <h6 class="card-title">${c.title}</h6>
+              <p class="card-text"><strong>User:</strong> ${c.userEmail}</p>
+              <p class="card-text">${c.description}</p>
+              <button class="btn btn-danger btn-sm" onclick="deleteComplaint(${c.id})">Delete</button>
+            </div>
+          </div>
+        `;
+        complaintList.innerHTML += complaintCard;
+      });
+    }
+
+    function deleteComplaint(id) {
+      let complaints = JSON.parse(localStorage.getItem('complaints')) || [];
+      complaints = complaints.filter(c => c.id !== id);
+      localStorage.setItem('complaints', JSON.stringify(complaints));
+      displayComplaints();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const isAdmin = localStorage.getItem('isAdmin') === 'true';
+      const adminAccessMessage = document.getElementById('adminAccessMessage');
+      const adminContent = document.getElementById('adminContent');
+
+      if (isAdmin) {
+        adminContent.style.display = 'block';
+        adminAccessMessage.style.display = 'none';
+        displayDoctors();
+        displayUsers();
+        displayContactMessages();
+        displayComplaints();
+      } else {
+        adminContent.style.display = 'none';
+        adminAccessMessage.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

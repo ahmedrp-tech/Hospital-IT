@@ -1,0 +1,156 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Healthcare Portal - FAQs</title>
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <a class="navbar-brand" href="index.html"><i class="fas fa-hospital"></i> Healthcare Portal</a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" href="index.html"><i class="fas fa-home"></i> Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="search-doctors.html"><i class="fas fa-search"></i> Search Doctors</a></li>
+        <li class="nav-item"><a class="nav-link" href="book-appointment.html"><i class="fas fa-calendar-check"></i> Book Appointment</a></li>
+        <li class="nav-item"><a class="nav-link" href="doctor-profiles.html"><i class="fas fa-user-md"></i> Doctor Profiles</a></li>
+        <li class="nav-item"><a class="nav-link" href="telemedicine.html"><i class="fas fa-video"></i> Telemedicine</a></li>
+        <li class="nav-item"><a class="nav-link" href="appointment-calendar.html"><i class="fas fa-calendar-alt"></i> Appointment Calendar</a></li>
+        <li class="nav-item"><a class="nav-link" href="patient-records.html"><i class="fas fa-file-medical"></i> Patient Records</a></li>
+        <li class="nav-item"><a class="nav-link" href="prescription-management.html"><i class="fas fa-prescription"></i> Prescription Management</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="servicesDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <i class="fas fa-hospital-alt"></i> Services
+          </a>
+          <div class="dropdown-menu" aria-labelledby="servicesDropdown">
+            <a class="dropdown-item" href="hospital-services.html"><i class="fas fa-hospital-alt"></i> Hospital Services</a>
+            <a class="dropdown-item" href="lab-test-booking.html"><i class="fas fa-vial"></i> Lab Test Booking</a>
+          </div>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="emergency-contacts.html"><i class="fas fa-phone-alt"></i> Emergency Contacts</a></li>
+        <li class="nav-item"><a class="nav-link" href="complaints.html"><i class="fas fa-comment-dots"></i> Complaints/Reviews</a></li>
+        <li class="nav-item"><a class="nav-link" href="health-blog.html"><i class="fas fa-blog"></i> Health Blog</a></li>
+        <li class="nav-item"><a class="nav-link" href="insurance-payment.html"><i class="fas fa-money-check-alt"></i> Insurance & Payment</a></li>
+        <li class="nav-item"><a class="nav-link" href="contact-us.html"><i class="fas fa-envelope"></i> Contact Us</a></li>
+        <li class="nav-item"><a class="nav-link" href="careers.html"><i class="fas fa-briefcase"></i> Careers</a></li>
+        <li class="nav-item"><a class="nav-link" href="faqs.html"><i class="fas fa-question-circle"></i> FAQs</a></li>
+        <li class="nav-item"><a class="nav-link" href="chat.html"><i class="fas fa-comments"></i> Chat</a></li>
+        <li class="nav-item"><a class="nav-link" href="admin.html"><i class="fas fa-user-shield"></i> Admin</a></li>
+        <li class="nav-item auth-buttons">
+          <span class="navbar-text mr-2" id="welcomeMessage" style="display: none; color: #FFFFFF;">
+            Welcome, <span id="welcomeUserName"></span>!
+          </span>
+          <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle Theme">
+            <i id="themeIcon" class="fas fa-moon"></i>
+          </button>
+          <span id="adminIndicator" class="mr-2" style="display: none; color: #FFD700;">
+            <i class="fas fa-user-shield"></i>
+          </span>
+          <a id="loginLink" class="btn btn-outline-primary" href="login.html"><i class="fas fa-sign-in-alt"></i> Login</a>
+          <a id="registerLink" class="btn btn-outline-primary" href="register.html"><i class="fas fa-user-plus"></i> Register</a>
+          <a id="logoutLink" class="btn btn-outline-danger" href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2>Frequently Asked Questions</h2>
+    <div class="accordion" id="faqAccordion">
+      <div class="card">
+        <div class="card-header" id="headingOne">
+          <h5 class="mb-0">
+            <button class="btn btn-link" type="button" data-toggle="collapse" data-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
+              How do I book an appointment?
+            </button>
+          </h5>
+        </div>
+        <div id="collapseOne" class="collapse show" aria-labelledby="headingOne" data-parent="#faqAccordion">
+          <div class="card-body">
+            You can book an appointment by navigating to the "Book Appointment" page, selecting a doctor, and choosing a date and time.
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header" id="headingTwo">
+          <h5 class="mb-0">
+            <button class="btn btn-link collapsed" type="button" data-toggle="collapse" data-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+              What insurance plans do you accept?
+            </button>
+          </h5>
+        </div>
+        <div id="collapseTwo" class="collapse" aria-labelledby="headingTwo" data-parent="#faqAccordion">
+          <div class="card-body">
+            We accept MediCare Plus, HealthShield, GlobalCare Insurance, and FamilyHealth Plan. Check the "Insurance & Payment" page for more details.
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header" id="headingThree">
+          <h5 class="mb-0">
+            <button class="btn btn-link collapsed" type="button" data-toggle="collapse" data-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+              How can I access my medical records?
+            </button>
+          </h5>
+        </div>
+        <div id="collapseThree" class="collapse" aria-labelledby="headingThree" data-parent="#faqAccordion">
+          <div class="card-body">
+            Log in to your account and visit the "Patient Records" page to view and manage your medical records.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+  <script src="scripts.js"></script>
+</body>
+</html>
