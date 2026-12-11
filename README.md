@@ -1,114 +1,49 @@
-# 🏥 Hospital Management & Doctor Scheduling System (Web)
+# Hospital portal: a static front end for a hospital management system
 
-## 📌 Overview
-This project is a **web-based Hospital Management and Appointment Scheduling System** built using **HTML, CSS, and JavaScript**.
+A 21-page hospital front end written in plain HTML, CSS and JavaScript, with no build step and no server. It was the Information Technology course project: the brief was a system that organises doctors, specialities, clinic times and appointment booking, and the result is a linked prototype covering the whole patient-facing journey plus an admin panel.
 
-The system displays doctor information, medical specialties, available clinic times, and appointment slots in a structured and user-friendly web interface.  
-It simulates how hospitals organize doctor schedules and patient bookings for demonstration and academic purposes.
+Everything is static. State lives in the browser's `localStorage`, so the demo works from a file path and resets per browser profile.
 
----
+## Pages
 
-## 🧱 Technology Stack
+| Area | Pages |
+| --- | --- |
+| Entry | `index.html` (home), `login.html`, `register.html` |
+| Finding care | `doctor-profiles.html`, `search-doctors.html`, `hospital-services.html`, `telemedicine.html` |
+| Booking | `appointment-calendar.html`, `book-appointment.html`, `lab-test-booking.html` |
+| Records | `patient-records.html`, `prescription-management.html`, `insurance-payment.html` |
+| Support | `chat.html`, `complaints.html`, `emergency-contacts.html`, `faqs.html`, `careers.html`, `health-blog.html`, `contact-us.html` |
+| Administration | `admin.html` |
 
-| Layer | Technology |
-|---|---|
-| Front-End | HTML5 |
-| Styling | CSS3 |
-| Dynamic Behavior | Vanilla JavaScript |
-| Backend | ❌ None (Static Web Demo) |
-| Database | ❌ None (Static Data Only) |
+## How it works
 
-> **Note:** This version focuses on UI and scheduling simulation only (no server, no DB).
+- `styles.css` holds the whole design system: one layout, one card style, one form style, reused by every page.
+- `scripts.js` holds the shared behaviour and the data: a `doctors` array with speciality and clinic slots, plus rendering and filter functions that each page calls.
+- `localStorage` keys: `users` (registered accounts), `doctors` (the editable roster), `loggedInUser`, `isAdminLoggedIn` and `theme`.
+- The admin panel can add and edit doctors, which is what the doctor list on the public pages reads.
+- Appointment booking writes against the clinic slots of the selected doctor; the calendar page renders them per day.
+- Dark and light theme is a stored preference, applied on every page load.
 
----
+## Run it
 
-## 🩺 Core Features
+No dependencies, no build:
 
-| Feature | Description |
-|---|---|
-| **Doctor Profiles** | Shows doctor name, specialty, and clinic info |
-| **Appointment Scheduling** | Displays available days & time slots |
-| **Specialty Filtering** (optional) | Filter doctors based on medical specialty |
-| **Responsive Layout** | Simple responsive styling using CSS |
-| **Static Data Simulation** | Data rendered through JS arrays/objects |
+```bash
+git clone https://github.com/ahmedrp-tech/Hospital-IT.git
+cd Hospital-IT
+```
 
----
+Open `index.html` in a browser, or serve the folder if you prefer a real origin:
 
-## 🗂 Project Structure
+```bash
+python -m http.server 8000
+```
 
-Example file structure for the web application:
+## Limits
 
-/project-root
-│
-├── index.html # Main landing page / dashboard
-├── doctors.html # Doctor listing & filtering
-├── schedule.html # Appointment schedule viewer
-├── style.css # Styling and design sheets
-└── main.js # Handles data & page behavior
+This is a front-end prototype, not a hospital system:
 
-yaml
-Copy code
-
-> Adjust file names based on your actual project.
-
----
-
-## 🎯 System Logic Overview
-
-1. **Home Page**
-   - Navigation to doctor listing or schedule page
-
-2. **Doctors Page**
-   - Shows list of available doctors
-   - Displays specialties & clinic info
-   - Shows available appointment times
-
-3. **Schedule Page**
-   - Shows timeline slots (e.g. `10:00 AM - 2:00 PM`)
-   - Days available (e.g. `Sunday, Tuesday`)
-   - Clickable appointment slots (UI only)
-
----
-
-
-🚀 How to Run (Local Setup)
-Since the project is pure front-end:
-
-Download or clone the repository
-
-Open index.html in your browser
-
-No backend, no database, no dependencies required.
-
-🧩 Use Cases
-Teaching students how hospital scheduling works
-
-UI/UX demonstration for healthcare systems
-
-Portfolio project for IT/IS coursework
-
-Front-end simulation of real booking systems
-
-📝 Future Enhancements
-Planned / optional improvements:
-
-Convert to full stack using:
-
-Node.js / Express / Flask / Django
-
-Add real database (MySQL / MongoDB / PostgreSQL)
-
-Add user login (Patients, Admin, Doctors)
-
-Implement dynamic booking validation
-
-Add REST API for doctor and schedule data
-
-SMS/Email appointment notifications
-
-🧑‍💻 Developer Info
-Author: Ahmed Sameh
-
-Course: Information Technology (IT)
-
-Type: Academic / Demonstration / UI Prototype
+- No backend and no database. Two browsers see two different sets of users, appointments and doctors.
+- Login and registration are client-side checks over `localStorage`; passwords are stored in plain text there. Do not reuse this pattern for anything real.
+- The medical content (services, blog posts, FAQs) is placeholder text written for the course.
+- Nothing is sent anywhere: chat, complaints and contact forms write locally only.
